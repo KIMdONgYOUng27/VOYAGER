@@ -14,12 +14,22 @@ export type PropertyKey = {id:string;time:number;ease:Ease} & ({property:'rotati
 export type MemberPropertyKey = PropertyKey & {member:number};
 export type TransformBase = {position?:Vec3;rotation?:Vec3;scale?:Vec3;visible?:boolean};
 export type AssetInfo = {id:string;name:string;kind:'demo'|'fbx'|'audio';duration:number;size?:number};
-export type Project = {version:1;name:string;duration:number;bpm:number;beatOffset:number;rate:number;baseRig:string|null;assets:AssetInfo[];audio:string|null;members:{name:string;color:string;rotation:number;scale:number;position?:Vec3;rotationXYZ?:Vec3;scaleXYZ?:Vec3;visible?:boolean}[];clips:Clip[];formations:Formation[];cameras:CameraKey[];sceneCameras?:SceneCamera[];activeCameraId?:string;cameraBase?:CameraPose;stageKeys?:StageKey[];stagePositionKeys?:PositionKey[];stageTransform?:TransformBase;stagePropertyKeys?:PropertyKey[];memberPositionKeys?:MemberPositionKey[];memberPropertyKeys?:MemberPropertyKey[];output:{aspect:'16:9'|'9:16';height:720|1080;fps:24|30;start:number;end:number;audio:boolean};};
+export type Project = {version:1;name:string;duration:number;bpm:number;beatOffset:number;rate:number;baseRig:string|null;assets:AssetInfo[];audio:string|null;members:{name:string;color:string;rotation:number;scale:number;position?:Vec3;rotationXYZ?:Vec3;scaleXYZ?:Vec3;visible?:boolean}[];clips:Clip[];formations:Formation[];cameras:CameraKey[];sceneCameras?:SceneCamera[];activeCameraId?:string;cameraBase?:CameraPose;stageKeys?:StageKey[];stagePositionKeys?:PositionKey[];stageTransform?:TransformBase;stagePropertyKeys?:PropertyKey[];memberPositionKeys?:MemberPositionKey[];memberPropertyKeys?:MemberPropertyKey[];cameraCuts?:{id:string;camera:string;start:number;end:number}[];output:{aspect:'16:9'|'9:16';height:720|1080;fps:24|30;start:number;end:number;audio:boolean};};
 export const uid=()=>crypto.randomUUID();
 export const colors=['#719eff','#b994ef','#60c8b3','#eeac71','#e57f9f'];
-export const formationNames=['V Formation','Straight Line','Two Rows','Diagonal','Diamond','Inverted V'];
+export const formationNames=['V Formation','Straight Line','Two Rows','Diagonal','Diamond','Inverted V','Reverse Diagonal','Staggered W','Pyramid','Center Spotlight','Split Wings','Arc','Circle','Column','Zigzag','Wide V'];
 export function preset(name:string):Vec3[]{
  const map:Record<string,Vec3[]>={
+ 'Reverse Diagonal':[[-2.8,0,2],[-1.4,0,1],[0,0,0],[1.4,0,-1],[2.8,0,-2]],
+ 'Staggered W':[[-3,0,0],[-1.5,0,-1.5],[0,0,0],[1.5,0,-1.5],[3,0,0]],
+ 'Pyramid':[[0,0,1.5],[-1,0,0],[1,0,0],[-2,0,-1.5],[2,0,-1.5]],
+ 'Center Spotlight':[[0,0,2],[-3,0,-0.5],[-1.5,0,-1.5],[1.5,0,-1.5],[3,0,-0.5]],
+ 'Split Wings':[[-3,0,0],[-1.7,0,-1.2],[0,0,1.5],[1.7,0,-1.2],[3,0,0]],
+ 'Arc':[[-3,0,-1.5],[-1.6,0,0],[0,0,0.6],[1.6,0,0],[3,0,-1.5]],
+ 'Circle':[[0,0,2],[1.9,0,0.6],[1.2,0,-1.6],[-1.2,0,-1.6],[-1.9,0,0.6]],
+ 'Column':[[0,0,3],[0,0,1.5],[0,0,0],[0,0,-1.5],[0,0,-3]],
+ 'Zigzag':[[-2,0,2],[-1,0,0.5],[0,0,1],[1,0,-0.5],[2,0,0]],
+ 'Wide V':[[-4,0,-2],[-2,0,-1],[0,0,0],[2,0,-1],[4,0,-2]],
  'V Formation':[[-3,0,-1.6],[-1.5,0,-.8],[0,0,0],[1.5,0,-.8],[3,0,-1.6]],
  'Straight Line':[[-3,0,0],[-1.5,0,0],[0,0,0],[1.5,0,0],[3,0,0]],
  'Two Rows':[[-2,0,-1.5],[0,0,-1.5],[2,0,-1.5],[-1,0,.5],[1,0,.5]],
@@ -144,7 +154,7 @@ export function cameraAt(keys:CameraKey[],t:number):CameraKey|null{
  return {...a,position:a.position.map((n,i)=>n+(b.position[i]-n)*f) as Vec3,target:a.target.map((n,i)=>n+(b.target[i]-n)*f) as Vec3,rotation:ar.map((n,i)=>n+(br[i]-n)*f) as Vec3,zoom:(a.zoom??1)+((b.zoom??1)-(a.zoom??1))*f,fov:(a.fov??38)+((b.fov??38)-(a.fov??38))*f};
 }
 export const demos:AssetInfo[]=[{id:'demo-groove',name:'Groove / 기본 그루브',kind:'demo',duration:4},{id:'demo-hit',name:'Arm hits / 팔 동작',kind:'demo',duration:4},{id:'demo-step',name:'Side step / 스텝',kind:'demo',duration:4}];
-export function initialProject():Project{return {version:1,name:'VOYAGER · First rehearsal',duration:24,bpm:120,beatOffset:0,rate:1,baseRig:null,assets:demos,audio:null,members:['은유','지겸','서우','이혁','도경'].map((name,i)=>({name,color:colors[i],rotation:0,scale:1})),clips:Array.from({length:5},(_,member)=>[{id:uid(),member,asset:'demo-groove',start:0,duration:8,offset:0,speed:1,loop:true,fade:.15},{id:uid(),member,asset:'demo-hit',start:8,duration:8,offset:0,speed:1,loop:true,fade:.3},{id:uid(),member,asset:'demo-step',start:16,duration:8,offset:0,speed:1,loop:true,fade:.3}]).flat(),formations:[{id:uid(),time:0,transition:0,ease:'smoother',name:'V Formation',positions:preset('V Formation')},{id:uid(),time:8,transition:2,ease:'smoother',name:'Straight Line',positions:preset('Straight Line')},{id:uid(),time:16,transition:2,ease:'smoother',name:'Diamond',positions:preset('Diamond')}],cameras:[],memberPositionKeys:[],stageKeys:[{id:uid(),time:0,transition:0,ease:'smoother',name:'Center · 무대 중앙',position:[0,0,0]}],output:{aspect:'16:9',height:720,fps:30,start:0,end:24,audio:true}};}
+export function initialProject():Project{return {version:1,name:'VOYAGER · First rehearsal',duration:24,bpm:120,beatOffset:0,rate:1,baseRig:null,assets:[],audio:null,members:['은유','지겸','서우','이혁','도경'].map((name,i)=>({name,color:colors[i],rotation:0,scale:1})),clips:[],formations:[{id:uid(),time:0,transition:0,ease:'smoother',name:'V Formation',positions:preset('V Formation')}],cameras:[],memberPositionKeys:[],stageKeys:[{id:uid(),time:0,transition:0,ease:'smoother',name:'Center · 무대 중앙',position:[0,0,0]}],output:{aspect:'16:9',height:720,fps:30,start:0,end:24,audio:true}};}
 export function validateProject(value:unknown):Project{
  const p=value as Project;
  const finite=(x:unknown)=>typeof x==='number'&&Number.isFinite(x);
@@ -160,5 +170,6 @@ export function validateProject(value:unknown):Project{
  const cameraPose=(c:CameraPose)=>c&&vec(c.position)&&vec(c.target)&&(c.rotation===undefined||vec(c.rotation))&&(c.fov===undefined||finite(c.fov)&&c.fov>=5&&c.fov<=150)&&(c.zoom===undefined||finite(c.zoom)&&c.zoom>0)&&(c.up===undefined||vec(c.up))&&(c.projection===undefined||['perspective','orthographic'].includes(c.projection));
  if(p.stagePositionKeys!==undefined&&(!Array.isArray(p.stagePositionKeys)||!p.stagePositionKeys.every(k=>positionKey(k)&&k.time>=0))||p.members.some(m=>!base({position:m.position,rotation:m.rotationXYZ,scale:m.scaleXYZ,visible:m.visible}))||p.clips.some(c=>c.position!==undefined&&!vec(c.position))||p.memberPropertyKeys!==undefined&&(!Array.isArray(p.memberPropertyKeys)||!p.memberPropertyKeys.every(k=>propertyKey(k)&&Number.isInteger(k.member)&&k.member>=0&&k.member<5))||p.stagePropertyKeys!==undefined&&(!Array.isArray(p.stagePropertyKeys)||!p.stagePropertyKeys.every(propertyKey))||p.stageTransform!==undefined&&!base(p.stageTransform)||p.cameraBase!==undefined&&!cameraPose(p.cameraBase)||p.cameras.some(c=>!cameraPose(c)))throw Error('변환 또는 카메라 키프레임 데이터가 올바르지 않습니다.');
  if(p.sceneCameras!==undefined&&(!Array.isArray(p.sceneCameras)||!p.sceneCameras.length||!p.sceneCameras.every(c=>c&&typeof c.id==='string'&&Number.isInteger(c.number)&&c.number>0&&typeof c.name==='string'&&cameraPose(c.base)&&Array.isArray(c.keys)&&c.keys.every(k=>typeof k.id==='string'&&finite(k.time)&&k.time>=0&&cameraPose(k))&&finite(c.recordStart)&&finite(c.recordEnd)&&c.recordStart>=0&&c.recordEnd>c.recordStart&&c.recordEnd<=p.duration&&typeof c.enabled==='boolean')||new Set(p.sceneCameras.map(c=>c.id)).size!==p.sceneCameras.length||new Set(p.sceneCameras.map(c=>c.number)).size!==p.sceneCameras.length))throw Error('카메라 설정이 올바르지 않습니다.');
+ if(p.cameraCuts!==undefined&&(!Array.isArray(p.cameraCuts)||!p.cameraCuts.every(c=>c&&typeof c.id==='string'&&p.sceneCameras?.some(cam=>cam.id===c.camera)&&finite(c.start)&&finite(c.end)&&c.start>=0&&c.end>c.start&&c.end<=p.duration)))throw Error('카메라 편집 구간이 올바르지 않습니다.');
  return p;
 }

@@ -1,0 +1,3 @@
+import {initialProject as emptyProject,demos,preset,uid,type Project} from '../src/model.ts';
+// Populated rehearsal fixture, independent from the empty production startup.
+export function initialProject():Project {const p=emptyProject();p.assets=structuredClone(demos);p.clips=Array.from({length:5},(_,member)=>['demo-groove','demo-hit','demo-step'].map((asset,i)=>({id:uid(),member,asset,start:i*8,duration:8,offset:0,speed:1,loop:true,fade:i===0?.15:.3}))).flat();p.formations=['V Formation','Straight Line','Diamond'].map((name,i)=>({id:uid(),name,time:i*8,transition:i===0?0:2,ease:'smoother',positions:preset(name)}));return p;}

@@ -27,8 +27,8 @@ export function putStagePosition(p:Project,time:number,position:Vec3,name:string
  const next=keys.filter(k=>k.time>t+.0001).sort((a,b)=>a.time-b.time)[0]?.time??p.duration;
  p.stageKeys=upsert(keys,{id:uid(),time:t,position:position.map((v,i)=>v-(p.stageTransform?.position?.[i]??0)) as Vec3,name,transition:t===0?0:Math.max(0,Math.min(transition,next-t)),ease:'smoother'});
 }
-export function putFormation(p:Project,name:string,time:number,transition:number,natural:boolean){
- const t=frameTime(p,time),target=preset(name);
+export function putFormation(p:Project,name:string,time:number,transition:number,natural:boolean,assignment:number[]=[0,1,2,3,4]){
+ const t=frameTime(p,time),slots=preset(name),target=assignment.map(slot=>slots[slot]);
  if(natural){const previous=p.formations.filter(k=>k.time<t).sort((a,b)=>b.time-a.time)[0];if(previous&&previous.time+previous.transition>t)previous.transition=t-previous.time;}
  const from=formationPositionsAt(p,t);
  const distance=Math.max(...target.map((v,i)=>Math.hypot(...v.map((n,axis)=>n-from[i][axis]))));
@@ -40,4 +40,18 @@ export function putFormation(p:Project,name:string,time:number,transition:number
 
 export function worldPositionWithoutMemberTrack(p:Project,member:number,t:number):Vec3{
  return positionsAt({...p,memberPositionKeys:p.memberPositionKeys?.filter(k=>k.member!==member)},t)[member];
+}
+
+/** Change only formation slots at this frame; identity, motion and personal tracks stay attached. */
+export function quickFormation(p:Project,time:number,action:'swap'|'center'|'mirror'|'cycle',member=0,other=0){
+ const t=frameTime(p,Math.max(0,Math.min(time,p.duration)));
+ const existing=p.formations.find(k=>Math.abs(k.time-t)<.00001);
+ const positions=structuredClone(existing?.positions??formationPositionsAt(p,t));
+ if(action==='swap'&&member===other)return;
+ if(action==='center')other=positions.reduce((best,v,i)=>Math.abs(v[0])<Math.abs(positions[best][0])-.0001||Math.abs(Math.abs(v[0])-Math.abs(positions[best][0]))<.0001&&v[2]>positions[best][2]?i:best,0);
+ if(action==='swap'||action==='center')[positions[member],positions[other]]=[positions[other],positions[member]];
+ else if(action==='mirror'){const center=positions.reduce((n,v)=>n+v[0],0)/positions.length;positions.forEach(v=>{v[0]=2*center-v[0];});}
+ else {const order=positions.map((_,i)=>i).sort((a,b)=>positions[a][0]-positions[b][0]||positions[a][2]-positions[b][2]);const before=structuredClone(positions);order.forEach((m,i)=>{positions[m]=before[order[(i+1)%order.length]];});}
+ const names={swap:'자리 교환',center:'센터 지정',mirror:'좌우 반전',cycle:'자리 순환'};
+ p.formations=[...p.formations.filter(k=>k!==existing),{id:existing?.id??uid(),time:t,transition:0,ease:'smoother',name:names[action],positions}];
 }

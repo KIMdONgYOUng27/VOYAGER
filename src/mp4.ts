@@ -1,6 +1,6 @@
 
 export async function isMp4(blob:Blob){const bytes=new Uint8Array(await blob.slice(0,12).arrayBuffer());return String.fromCharCode(...bytes.slice(4,8))==='ftyp';}
-export async function encodeMp4(options:{canvas:HTMLCanvasElement;start:number;end:number;fps:number;audio?:AudioBuffer;render:(time:number)=>void;onProgress:(n:number)=>void;signal:AbortSignal}){
+export async function encodeMp4(options:{canvas:HTMLCanvasElement;start:number;end:number;fps:number;audio?:AudioBuffer;sourceTime?:(time:number)=>number;render:(time:number)=>void;onProgress:(n:number)=>void;signal:AbortSignal}){
  const {Output,Mp4OutputFormat,BufferTarget,CanvasSource,AudioBufferSource,Quality,canEncodeVideo,canEncodeAudio}=await import('mediabunny');
  const {canvas,start,end,fps,audio,render,onProgress,signal}=options,duration=end-start;
  if(!await canEncodeVideo('avc',{width:canvas.width,height:canvas.height}))throw Error('H.264 MP4 인코딩이 가능한 최신 Chrome 또는 Edge에서 출력하세요.');
@@ -19,7 +19,7 @@ export async function encodeMp4(options:{canvas:HTMLCanvasElement;start:number;e
   }
   video.close();
   if(audio&&audioSource){
-   for(let offset=0;offset<duration;offset+=1){check();const length=Math.min(duration-offset,1),count=Math.round(length*audio.sampleRate);if(count<=0)continue;const block=new AudioBuffer({length:count,sampleRate:audio.sampleRate,numberOfChannels:Math.min(2,audio.numberOfChannels)}),from=Math.round((start+offset)*audio.sampleRate);for(let channel=0;channel<block.numberOfChannels;channel++){const source=audio.getChannelData(channel);if(from<source.length)block.copyToChannel(source.subarray(from,Math.min(from+count,source.length)),channel);}await audioSource.add(block);onProgress(.9+.08*(offset+length)/duration);}
+   for(let offset=0;offset<duration;offset+=1){check();const length=Math.min(duration-offset,1),count=Math.round(length*audio.sampleRate);if(count<=0)continue;const block=new AudioBuffer({length:count,sampleRate:audio.sampleRate,numberOfChannels:Math.min(2,audio.numberOfChannels)}),from=Math.round((start+offset)*audio.sampleRate);for(let channel=0;channel<block.numberOfChannels;channel++){const source=audio.getChannelData(channel);if(options.sourceTime){const target=block.getChannelData(channel);for(let sample=0;sample<count;sample++){const index=Math.round(options.sourceTime(start+offset+sample/audio.sampleRate)*audio.sampleRate);target[sample]=source[index]??0;}}else if(from<source.length)block.copyToChannel(source.subarray(from,Math.min(from+count,source.length)),channel);}await audioSource.add(block);onProgress(.9+.08*(offset+length)/duration);}
    audioSource.close();
   }
   check();await output.finalize();if(!output.target.buffer)throw Error('MP4 생성 실패');const result=new Blob([output.target.buffer],{type:'video/mp4'});if(!await isMp4(result))throw Error('MP4 파일 검증 실패');onProgress(1);return result;

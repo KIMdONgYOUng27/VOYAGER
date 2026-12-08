@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {initialProject} from '../src/model.ts';
+import {initialProject} from './fixture.ts';
 import {useStudio} from '../src/store.ts';
 
 test('Delete removes just the selected clip, preserves other tracks, and supports undo/redo',()=>{

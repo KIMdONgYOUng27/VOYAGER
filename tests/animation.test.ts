@@ -1,7 +1,8 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import * as T from 'three';
-import {initialProject,positionsAt,memberTransformAt,stageTransformAt,cameraAt,validateProject,type Vec3,type CameraPose} from '../src/model.ts';
+import {initialProject} from './fixture.ts';
+import {positionsAt,memberTransformAt,stageTransformAt,cameraAt,validateProject,type Vec3,type CameraPose} from '../src/model.ts';
 import {insertTransformKeys,editMemberPosition,editProperty,editStagePosition,putCameraKey,moveKey,deleteKey,keyGlobalTime} from '../src/animation.ts';
 import {useStudio} from '../src/store.ts';
 import {StudioEngine} from '../src/engine.ts';

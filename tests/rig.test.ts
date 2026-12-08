@@ -6,7 +6,7 @@ import {FBXLoader} from 'three/addons/loaders/FBXLoader.js';
 import {StudioEngine} from '../src/engine.ts';
 import {resources} from '../src/assets.ts';
 import {useStudio} from '../src/store.ts';
-import {initialProject} from '../src/model.ts';
+import {initialProject} from './fixture.ts';
 test('real FBX: five independent skeletons and deterministic sampled poses including overlapping same-source clips',{skip:!existsSync(new URL('./fixtures/Samba Dancing.fbx',import.meta.url))?'Run pnpm fixtures to enable the real-FBX integration test':false},()=>{
  const b=readFileSync(new URL('./fixtures/Samba Dancing.fbx',import.meta.url));
  const object=new FBXLoader().parse(b.buffer.slice(b.byteOffset,b.byteOffset+b.byteLength),'');

@@ -1,10 +1,11 @@
+import {toBlender,fromBlender,rotationToBlender,rotationFromBlender} from './coordinates';
 import {Plus,Trash2,Diamond,Copy,Camera} from 'lucide-react';
 import {useStudio} from './store';
 import {activeCamera,addCamera,removeCamera,cameraPoseAt,setCameraPose} from './cameras';
 import {cameraRotation,type CameraPose,type Vec3} from './model';
 import {ScrubNumber} from './ScrubNumber';
 import type {StudioEngine} from './engine';
-function Vector({label,value,onChange}:{label:string;value:Vec3;onChange:(v:Vec3)=>void}){return <div className="three-fields">{['X','Y','Z'].map((axis,i)=><ScrubNumber key={axis} label={axis} ariaLabel={`${label} ${axis}`} value={value[i]} step={label.includes('회전')?1:.1} onChange={v=>{const next=[...value] as Vec3;next[i]=v;onChange(next);}}/>)}</div>;}
+function Vector({label,value,onChange}:{label:string;value:Vec3;onChange:(v:Vec3)=>void}){return <div className="three-fields">{['X','Y','Z'].map((axis,i)=><ScrubNumber key={axis} label={axis} ariaLabel={`${label} ${axis}`} value={(label.includes('회전')?rotationToBlender(value,'YXZ'):toBlender(value))[i]} step={label.includes('회전')?1:.1} onChange={v=>{const next=label.includes('회전')?rotationToBlender(value,'YXZ'):toBlender(value);next[i]=v;onChange(label.includes('회전')?rotationFromBlender(next,'YXZ'):fromBlender(next));}}/>)}</div>;}
 export function CameraPanel({getEngine}:{getEngine:()=>StudioEngine|null}){
  const p=useStudio(s=>s.project),time=useStudio(s=>s.time),auto=useStudio(s=>s.autoKey),view=useStudio(s=>s.viewMode),recording=useStudio(s=>s.recording),cam=activeCamera(p);
  const pose=cameraPoseAt(p,time),edit=useStudio.getState().edit;

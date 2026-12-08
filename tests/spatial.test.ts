@@ -1,7 +1,8 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import * as T from 'three';
-import {initialProject,positionsAt,formationPositionsAt,stagePositionAt,samplePositionKeys,trimClip,clipLocal,naturalizeFormations,validateProject,eased,type Vec3} from '../src/model.ts';
+import {initialProject} from './fixture.ts';
+import {positionsAt,formationPositionsAt,stagePositionAt,samplePositionKeys,trimClip,clipLocal,naturalizeFormations,validateProject,eased,type Vec3} from '../src/model.ts';
 import {putMemberPosition,putClipPosition,putStagePosition,putFormation} from '../src/spatial.ts';
 import {StudioEngine} from '../src/engine.ts';
 import {useStudio} from '../src/store.ts';
@@ -64,7 +65,7 @@ test('X/Y/Z views use correctly aligned orthographic cameras',()=>{
  const engine=Object.create(StudioEngine.prototype) as StudioEngine;
  const target=new T.Vector3(0,.8,0);
  Object.assign(engine,{camera:new T.PerspectiveCamera(),controls:{target,update(){engine.camera.lookAt(target);}},projection(mode:string,up:Vec3){engine.camera=mode==='orthographic'?new T.OrthographicCamera():new T.PerspectiveCamera();engine.camera.up.set(...up);},fit(){engine.frameCamera(1280,720,16/9);}});
- const directions:Record<string,Vec3>={'Axis +X':[-1,0,0],'Axis -X':[1,0,0],'Axis +Y':[0,-1,0],'Axis -Y':[0,1,0],'Axis +Z':[0,0,-1],'Axis -Z':[0,0,1]};
+ const directions:Record<string,Vec3>={'Axis +X':[-1,0,0],'Axis -X':[1,0,0],'Axis +Y':[0,0,1],'Axis -Y':[0,0,-1],'Axis +Z':[0,-1,0],'Axis -Z':[0,1,0]};
  for(const [mode,expected] of Object.entries(directions)){engine.setCamera(mode);assert.ok(engine.camera instanceof T.OrthographicCamera);close(engine.camera.getWorldDirection(new T.Vector3()).toArray(),expected);}
  engine.setCamera('Perspective');assert.ok(engine.camera instanceof T.PerspectiveCamera);
 });

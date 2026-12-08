@@ -1,7 +1,8 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import * as T from 'three';
-import {initialProject,validateProject,type Clip} from '../src/model.ts';
+import {initialProject} from './fixture.ts';
+import {validateProject,type Clip} from '../src/model.ts';
 import {prepareProject} from '../src/project.ts';
 import {insertClip,moveClips,normalizeTracks,overlaps,selectionInRect,trimWithoutOverlap} from '../src/timelineEditing.ts';
 import {activeCamera,addCamera,cameraPoseAt,removeCamera,setCameraPose,cameraFileName} from '../src/cameras.ts';

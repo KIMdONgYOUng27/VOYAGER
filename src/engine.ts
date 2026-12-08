@@ -1,3 +1,4 @@
+import {cutAt,validateCuts,type CameraCut} from './cameraEdit.ts';
 import {activeCamera,cameraPoseAt} from './cameras.ts';
 import {configureRenderCamera,type RenderCamera} from './cameraRendering.ts';
 import {encodeMp4} from './mp4.ts';
@@ -74,7 +75,8 @@ export class StudioEngine{
    'Axis +Y':{position:[0,16.8,0],up:[0,0,-1]},'Axis -Y':{position:[0,-15.2,0],up:[0,0,1]},
    'Axis +Z':{position:[0,.8,16],up:[0,1,0]},'Axis -Z':{position:[0,.8,-16],up:[0,1,0]},
   };
-  const axis=axes[mode];if(!axis&&!views[mode])return;
+  const mapped=mode.replace(/([+-])Y$/,(_,sign)=>(sign==='+'?'-':'+')+'Z').replace(/([+-])Z$/, (whole,sign)=>mode.endsWith('Y')?whole:sign+'Y');
+  const axis=axes[mapped];if(!axis&&!views[mode])return;
   this.projection(axis?'orthographic':'perspective',axis?.up??[0,1,0]);this.camera.zoom=1;this.camera.position.set(...(axis?.position??views[mode]));this.controls.target.set(0,.8,0);this.controls.update();this.fit();useStudio.setState(s=>({viewRevision:s.viewRevision+1}));
  }
  captureCamera():CameraPose{return {rotation:new T.Euler().setFromQuaternion(this.camera.quaternion,'YXZ').toArray().slice(0,3).map(v=>Number(v)*180/Math.PI) as Vec3,fov:this.baseFov,position:this.camera.position.toArray() as Vec3,target:this.controls.target.toArray() as Vec3,projection:this.camera instanceof T.OrthographicCamera?'orthographic' as const:'perspective' as const,zoom:this.camera.zoom,up:this.camera.up.toArray() as Vec3};}
@@ -88,8 +90,8 @@ export class StudioEngine{
  numpad(code:string,opposite=false){
   if(code==='Numpad0'){const s=useStudio.getState();useStudio.setState({viewMode:s.viewMode==='camera'?'editor':'camera'});return;}
   const s=useStudio.getState();useStudio.setState({cameraAnimation:false,cameraMode:'Free Camera'});
-  const axis:Record<string,string>={Numpad1:'Z',Numpad3:'X',Numpad7:'Y'};
-  if(axis[code]){this.setCamera('Axis '+(opposite?'-':'+')+axis[code]);useStudio.setState({cameraMode:'Axis '+(opposite?'-':'+')+axis[code]});return;}
+  const axis:Record<string,string>={Numpad1:'-Y',Numpad3:'+X',Numpad7:'+Z'};
+  if(axis[code]){const direction=axis[code],mode='Axis '+(opposite?(direction[0]==='+'?'-':'+'):direction[0])+direction.slice(1);this.setCamera(mode);useStudio.setState({cameraMode:mode});return;}
   if(code==='Numpad5'){const pose=this.captureCamera(),size=this.renderer.getSize(new T.Vector2()),ratio=s.project.output.aspect==='16:9'?16/9:9/16,span=Math.max(6,10/ratio)*Math.max(1,ratio/(size.x/size.y)),perspectiveSpan=2*this.camera.position.distanceTo(this.controls.target)*Math.tan(this.baseFov*Math.PI/360);const ortho=pose.projection==='orthographic';pose.projection=ortho?'perspective':'orthographic';pose.zoom=(pose.zoom??1)*(ortho?perspectiveSpan/span:span/perspectiveSpan);this.applyCamera(pose);return;}
   if(code==='NumpadDecimal'){const pos=positionsAt(s.project,s.time)[s.selected];const offset=this.camera.position.clone().sub(this.controls.target).normalize().multiplyScalar(5);this.controls.target.set(pos[0],pos[1]+.9,pos[2]);this.camera.position.copy(this.controls.target).add(offset);this.camera.zoom=1;}
   else if(code==='NumpadAdd'||code==='NumpadSubtract'){this.camera.zoom=T.MathUtils.clamp(this.camera.zoom*(code==='NumpadAdd'?1.2:1/1.2),.2,8);this.camera.updateProjectionMatrix();}
@@ -149,17 +151,17 @@ export class StudioEngine{
  };
  async play(){const s=useStudio.getState();if(s.playing){sound.stop();useStudio.setState({playing:false});}else{const t=s.time>=s.project.duration?0:s.time;await sound.start(t,s.project.rate,s.project.audio);useStudio.setState({time:t,playing:true});}}
  async seek(t:number){const s=useStudio.getState();if(s.recording)return;t=Math.max(0,Math.min(s.project.duration,t));if(s.playing)await sound.start(t,s.project.rate,s.project.audio);useStudio.setState({time:t});}
- async exportVideo(onProgress:(n:number)=>void,selection?:{id:string;start:number;end:number}):Promise<Blob|undefined>{
+ async exportVideo(onProgress:(n:number)=>void,selection?:{id:string;start:number;end:number;cuts?:CameraCut[]}):Promise<Blob|undefined>{
   const s=useStudio.getState(),p=s.project,o=p.output,start=selection?.start??o.start,end=selection?.end??o.end;
   if(this.exporting)return;
-  if(!(start>=0&&end>start&&end<=p.duration))throw Error('녹화 구간을 확인하세요.');
+  if(!(start>=0&&end>start&&(selection?.cuts||end<=p.duration)))throw Error('녹화 구간을 확인하세요.');
   if(p.assets.some(a=>a.kind!=='demo'&&(a.id===p.audio||a.id===p.baseRig||p.clips.some(c=>c.asset===a.id))&&!resources.has(a.id)))throw Error('누락된 FBX/음악을 다시 연결하세요.');
   if(p.baseRig&&p.clips.some(c=>c.asset.startsWith('demo-')&&c.start<end&&c.start+c.duration>start))throw Error('샘플 클립을 FBX 모션으로 교체하세요.');
   const previousTime=s.time;sound.stop();this.exporting=true;this.exportCameraId=selection?.id??activeCamera(p)?.id;useStudio.setState({playing:false,recording:true,time:start});
   const abort=new AbortController();this.cancelExport=()=>abort.abort();
   try{
    this.controls.enabled=false;this.actors.forEach(a=>a.ring.visible=false);this.renderer.setPixelRatio(1);const width=o.aspect==='16:9'?Math.round(o.height*16/9):Math.round(o.height*9/16/2)*2;this.renderer.setSize(width,o.height);
-   return await encodeMp4({canvas:this.renderer.domElement,start,end,fps:o.fps,audio:o.audio&&p.audio?resources.get(p.audio)?.buffer:undefined,render:t=>{this.evaluate(t);useStudio.setState({time:t});},onProgress,signal:abort.signal});
+   return await encodeMp4({canvas:this.renderer.domElement,start,end,fps:o.fps,audio:o.audio&&p.audio?resources.get(p.audio)?.buffer:undefined,sourceTime:selection?.cuts?t=>cutAt(selection.cuts!,t).time:undefined,render:t=>{const frame=selection?.cuts?cutAt(selection.cuts,t):{camera:this.exportCameraId,time:t};this.exportCameraId=frame.camera;this.evaluate(frame.time);useStudio.setState({time:frame.time});},onProgress,signal:abort.signal});
   }finally{this.cancelExport=null;this.exporting=false;this.exportCameraId=undefined;this.controls.enabled=s.viewMode==='editor';this.actors.forEach(a=>a.ring.visible=true);useStudio.setState({recording:false,playing:false,time:previousTime});this.fit();}
  }
  dispose(){this.disposed=true;cancelAnimationFrame(this.raf);this.cancelExport?.();this.unsubscribe();this.resize.disconnect();this.controls.dispose();this.renderer.domElement.removeEventListener('pointerdown',this.pick);this.clearActors();this.scene.traverse(o=>{const m=o as T.Mesh;if(m.geometry)m.geometry.dispose();if(m.material)for(const v of Array.isArray(m.material)?m.material:[m.material])if(v!==meshMaterial)v.dispose();});this.cameraGizmos.forEach(g=>g.helper.dispose());this.renderer.dispose();this.renderer.domElement.remove();}

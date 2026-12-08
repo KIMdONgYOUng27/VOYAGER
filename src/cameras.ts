@@ -15,7 +15,7 @@ export function addCamera(p:Project,pose:CameraPose=defaultCameraPose()){
  const camera:SceneCamera={id:uid(),number,name:`카메라 ${number}`,base:{...structuredClone(pose),rotation:cameraRotation(pose)},keys:[],recordStart:p.output.start,recordEnd:p.output.end,enabled:true};
  cameras.push(camera);p.activeCameraId=camera.id;return camera.id;
 }
-export function removeCamera(p:Project,id:string){if((p.sceneCameras?.length??0)<=1)return;p.sceneCameras=p.sceneCameras!.filter(c=>c.id!==id);if(p.activeCameraId===id)p.activeCameraId=p.sceneCameras[0].id;}
+export function removeCamera(p:Project,id:string){if((p.sceneCameras?.length??0)<=1)return;p.sceneCameras=p.sceneCameras!.filter(c=>c.id!==id);p.cameraCuts=p.cameraCuts?.filter(c=>c.camera!==id);if(p.activeCameraId===id)p.activeCameraId=p.sceneCameras[0].id;}
 export function setCameraPose(p:Project,pose:CameraPose,time:number,auto:boolean){
  ensureCameras(p);const camera=activeCamera(p)!;
  const existing=camera.keys.find(k=>Math.abs(k.time-time)<.5/p.output.fps);

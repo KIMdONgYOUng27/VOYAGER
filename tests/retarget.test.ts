@@ -8,7 +8,7 @@ import {join} from 'node:path';
 import * as T from 'three';
 import {FBXLoader} from 'three/addons/loaders/FBXLoader.js';
 import {adaptAnimation} from '../src/retarget.ts';
-import {initialProject} from '../src/model.ts';
+import {initialProject} from './fixture.ts';
 import {memberKeyChannels,stageKeyChannels} from '../src/keyframeLayout.ts';
 
 function rig(rest:number,length:number){const root=new T.Group(),hips=new T.Bone(),shoulder=new T.Bone(),arm=new T.Bone();hips.name='mixamorigHips';shoulder.name='mixamorigRightShoulder';arm.name='mixamorigRightArm';root.add(hips);hips.add(shoulder);shoulder.add(arm);shoulder.position.y=1;shoulder.rotation.z=rest;arm.position.y=length;root.updateMatrixWorld(true);return {root,hips,shoulder,arm};}

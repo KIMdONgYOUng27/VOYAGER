@@ -109,3 +109,5 @@
 
 .functional-studio .animation-scene-keys.stage.compact-scene-channel,.functional-studio .formation-label.compact-scene-label{height:20px!important;min-height:20px!important;display:flex;align-items:center;font-size:9px}
 .functional-studio .compact-scene-channel .animation-key{top:2px!important}
+
+.quick-formation{flex-shrink:0;border-top:1px solid #343844}.quick-formation-actions{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:6px 10px}.quick-formation-actions button{padding:5px 8px;border:1px solid #454b5a;border-radius:4px}.quick-formation-actions .active{background:#354873;border-color:#719eff}.quick-formation-actions span{font-size:11px;color:#adb5c7}.quick-formation .member-chip[aria-pressed="true"]{outline:1px solid #719eff}
