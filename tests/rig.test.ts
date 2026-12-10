@@ -21,7 +21,7 @@ test('real FBX: five independent skeletons and deterministic sampled poses inclu
   actor.root.traverse(node=>{if(node instanceof T.Mesh)assert.equal(node.material,actor.material);});
  });
  const capture=()=>engine.actors.map(a=>Array.from(a.bones.values()).map(b=>[...b.position.toArray(),...b.quaternion.toArray()]));
- const pose=capture();engine.evaluate(1);assert.notDeepEqual(capture(),pose);engine.evaluate(12);engine.evaluate(5);assert.deepEqual(capture(),pose);
+ const pose=capture();for(let repeat=0;repeat<6;repeat++){engine.evaluate(5);assert.deepEqual(capture(),pose);}engine.evaluate(1);assert.notDeepEqual(capture(),pose);engine.evaluate(12);engine.evaluate(5);assert.deepEqual(capture(),pose);
  assert.notEqual(engine.actors[0].bones.get('hips'),engine.actors[1].bones.get('hips'));
  assert.equal(engine.actors[0].actions.size,2);engine.clearActors();resources.delete(id);
 });

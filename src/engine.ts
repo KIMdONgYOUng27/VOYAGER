@@ -1,3 +1,4 @@
+import {poseSamples} from './poseSampling.ts';
 import {cutAt,validateCuts,type CameraCut} from './cameraEdit.ts';
 import {activeCamera,cameraPoseAt} from './cameras.ts';
 import {configureRenderCamera,type RenderCamera} from './cameraRendering.ts';
@@ -118,12 +119,13 @@ export class StudioEngine{
  evaluate(t:number){const s=useStudio.getState(),p=s.project;const source=p.baseRig?resources.get(p.baseRig)?.object:undefined;if(this.actors.length!==5||this.lastBase!==(p.baseRig??'')||this.baseObject!==source)this.rebuild(p);
  const pos=positionsAt(p,t),local=localPositionsAt(p,t),stage=stageTransformAt(p,t);this.stageRoot.position.set(...stage.position);this.stageRoot.rotation.set(...stage.rotation.map(v=>v*Math.PI/180) as Vec3);this.stageRoot.scale.set(...stage.scale);this.stageRoot.visible=stage.visible;let missing=false;
  for(let i=0;i<5;i++){const a=this.actors[i],m=memberTransformAt(p,i,t);a.material.color.set(m.color);(a.ring.material as T.MeshBasicMaterial).color.set(m.color);a.group.position.set(...local[i]);a.group.rotation.set(...m.rotation.map(v=>v*Math.PI/180) as Vec3);a.group.scale.set(...m.scale);a.group.visible=m.visible&&(this.exporting||s.isolatedMember===null||s.isolatedMember===i);(a.ring.material as T.MeshBasicMaterial).opacity=s.selected===i?1:.3;
-  a.rest.forEach((r,b)=>{b.position.copy(r.p);b.quaternion.copy(r.q);b.scale.copy(r.s);});a.actions.forEach(action=>{action.enabled=false;action.weight=0;});
-  const active=p.clips.filter(c=>c.member===i&&clipWeight(c,t)>0);const total=active.reduce((n,c)=>n+clipWeight(c,t),0);
-  for(const c of active){const asset=p.assets.find(d=>d.id===c.asset);if(!asset)continue;const w=clipWeight(c,t)/Math.max(1,total);if(asset.kind==='demo'){if(a.demo)demoPose(a,c.asset,clipLocal(c,t,asset.duration),w);continue;}
-   const action=this.getAction(a,c.asset,c.id);if(!action){missing=true;continue;}action.enabled=true;action.paused=true;action.time=clipLocal(c,t,asset.duration);action.setEffectiveWeight(w);
+  a.mixer.stopAllAction();
+  a.rest.forEach((r,b)=>{b.position.copy(r.p);b.quaternion.copy(r.q);b.scale.copy(r.s);});
+  const samples=poseSamples(p.clips,i,t);
+  for(const sample of samples){const c=sample.clip;const asset=p.assets.find(d=>d.id===c.asset);if(!asset)continue;const w=sample.weight;if(asset.kind==='demo'){if(a.demo)demoPose(a,c.asset,clipLocal(c,sample.time,asset.duration),w);continue;}
+   const action=this.getAction(a,c.asset,c.id);if(!action){missing=true;continue;}action.reset();action.setLoop(T.LoopOnce,1);action.clampWhenFinished=true;action.play();action.paused=true;action.time=clipLocal(c,sample.time,asset.duration);action.setEffectiveWeight(w);
   }
-  if(active.some(c=>resources.get(c.asset)?.clip))a.mixer.update(0);
+  if(samples.some(s=>resources.get(s.clip.asset)?.clip))a.mixer.update(0);
  }
 
  this.grid.visible=s.grid&&!this.exporting;const warnings:string[]=[];if(p.baseRig&&!source)warnings.push('기준 FBX 누락');if(missing)warnings.push('모션 에셋 누락');if(source&&p.clips.some(c=>c.asset.startsWith('demo-')&&t>=c.start&&t<c.start+c.duration))warnings.push('샘플 모션은 기본 마네킹 전용');
