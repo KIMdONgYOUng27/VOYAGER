@@ -86,3 +86,17 @@ export function rippleDeleteClips(p:Project,ids:string[]){
  for(let i=0;i<next.length;i++)for(let j=i+1;j<next.length;j++)if(overlaps(next[i],next[j]))throw Error('다른 클립과 겹쳐 잔물결 삭제할 수 없습니다.');
  p.clips=next;return removed.length;
 }
+
+/** Remove the bounded empty interval under the pointer on this member's track. */
+export function rippleDeleteGap(p:Project,member:number,time:number){
+ if(p.lockedMembers?.[member]||!Number.isFinite(time)||time<0||time>=p.duration)return 0;
+ const track=p.clips.filter(c=>c.member===member).sort((a,b)=>a.start-b.start);
+ if(track.some(c=>time>=c.start-epsilon&&time<c.start+c.duration-epsilon))return 0;
+ const next=track.find(c=>c.start>time);if(!next)return 0;
+ const start=Math.max(0,...track.filter(c=>c.start+c.duration<=time+epsilon).map(c=>c.start+c.duration)),gap=next.start-start;
+ if(gap<epsilon)return 0;
+ const shifted=p.clips.map(c=>c.member===member&&c.start>=next.start-epsilon&&p.assets.some(a=>a.id===c.asset&&a.kind==='fbx')?{...c,start:c.start-gap}:c);
+ if(!shifted.some((c,i)=>c.start!==p.clips[i].start))return 0;
+ for(let i=0;i<shifted.length;i++)for(let j=i+1;j<shifted.length;j++)if(overlaps(shifted[i],shifted[j]))throw Error('다른 클립과 겹쳐 공백을 삭제할 수 없습니다.');
+ p.clips=shifted;return gap;
+}
