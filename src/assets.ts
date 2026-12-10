@@ -47,7 +47,7 @@ export async function importFiles(files:File[]){
 }
 export function download(blob:Blob,name:string){const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),15000);}
 export async function saveLocal(){const p=useStudio.getState().project;const files=Array.from(resources.values()).filter(r=>p.assets.some(a=>a.id===r.info.id)).map(r=>({id:r.info.id,file:r.file}));await set('voyager-project',{project:p,files});useStudio.setState({savedProject:p});notice('이 브라우저에 프로젝트와 에셋을 저장했습니다.');}
-async function activate(p:Project,files:{id:string;file:File}[]){
+export async function activate(p:Project,files:{id:string;file:File}[]){
  const staged=new Map<string,Resource>();
  try{for(const f of files)staged.set(f.id,await parseResource(f.file,f.id));
  const base=p.baseRig?staged.get(p.baseRig)?.object:undefined;

@@ -121,3 +121,5 @@
 .clip-cut-buttons{display:flex;gap:3px;white-space:nowrap}.clip-cut-buttons button{border:1px solid #555;padding:4px 6px;border-radius:3px;font-size:10px}.functional-studio .timeline-toolbar{flex-wrap:wrap;height:auto;flex-shrink:0}.functional-studio .timeline-tools{flex-wrap:wrap}
 
 .magnetic-guide{position:absolute;top:0;bottom:0;border-left:1px solid #ffd36b;z-index:12;pointer-events:none}.magnetic-guide span{position:absolute;top:2px;left:3px;background:#ffd36b;color:#171717;padding:2px 4px;font-size:10px;white-space:nowrap}.functional-studio .timeline-tools .snap.active{color:#ffd36b;border-color:#b5944c}
+
+.autosave-status{font-size:10px;color:#b4c7ad;white-space:nowrap}.topbar-right{flex-wrap:wrap}
