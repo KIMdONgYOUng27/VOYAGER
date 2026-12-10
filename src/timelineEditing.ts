@@ -4,7 +4,7 @@ export const overlaps=(a:Clip,b:Clip)=>a.member===b.member&&a.start<b.start+b.du
 
 /** Keep a whole selection together, stopping at its first neighbour or boundary. */
 export function moveClips(p:Project,ids:string[],requested:number){
- const selected=p.clips.filter(c=>ids.includes(c.id)),others=p.clips.filter(c=>!ids.includes(c.id));
+ const selected=p.clips.filter(c=>ids.includes(c.id)&&!p.lockedMembers?.[c.member]),others=p.clips.filter(c=>!selected.some(item=>item.id===c.id));
  let low=-Infinity,high=Infinity;
  for(const c of selected){
   low=Math.max(low,-c.start);high=Math.min(high,p.duration-c.start-c.duration);
@@ -19,7 +19,7 @@ export function moveClips(p:Project,ids:string[],requested:number){
  return delta;
 }
 export function trimWithoutOverlap(p:Project,id:string,edge:'left'|'right',time:number){
- const c=p.clips.find(c=>c.id===id);if(!c)return;
+ const c=p.clips.find(c=>c.id===id);if(!c||p.lockedMembers?.[c.member])return;
  const neighbours=p.clips.filter(o=>o.id!==id&&o.member===c.member);
  const low=Math.max(0,...neighbours.filter(o=>o.start<c.start).map(o=>o.start+o.duration));
  const high=Math.min(p.duration,...neighbours.filter(o=>o.start>=c.start+c.duration-epsilon).map(o=>o.start));
@@ -28,6 +28,7 @@ export function trimWithoutOverlap(p:Project,id:string,edge:'left'|'right',time:
 }
 /** Find the first available space at or after the requested time. Never overwrite a clip. */
 export function insertClip(p:Project,asset:string,member:number,time:number):string|null{
+ if(p.lockedMembers?.[member])return null;
  const a=p.assets.find(a=>a.id===asset&&a.kind!=='audio');if(!a||p.baseRig&&a.kind==='demo')return null;
  const track=p.clips.filter(c=>c.member===member).sort((a,b)=>a.start-b.start);
  const frame=1/p.output.fps;let start=Math.max(0,Math.round(time*p.output.fps)/p.output.fps);
@@ -57,7 +58,7 @@ export function selectionInRect(p:Project,rect:{left:number;right:number;top:num
 /** Q/W trim at the playhead; G splits without moving other clips or tracks. */
 export function editAtPlayhead(p:Project,ids:string[],member:number,time:number,command:'Q'|'W'|'G'){
  const t=Math.round(time*p.output.fps)/p.output.fps,frame=1/p.output.fps;
- const targets=p.clips.filter(c=>(ids.length?ids.includes(c.id):c.member===member)&&t-c.start>=frame-epsilon&&c.start+c.duration-t>=frame-epsilon);
+ const targets=p.clips.filter(c=>!p.lockedMembers?.[c.member]&&(ids.length?ids.includes(c.id):c.member===member)&&t-c.start>=frame-epsilon&&c.start+c.duration-t>=frame-epsilon);
  for(const clip of targets){
   if(command!=='G'){trimWithoutOverlap(p,clip.id,command==='Q'?'left':'right',t);continue;}
   const asset=p.assets.find(a=>a.id===clip.asset);if(!asset)continue;
@@ -65,4 +66,9 @@ export function editAtPlayhead(p:Project,ids:string[],member:number,time:number,
   Object.assign(clip,trimClip(clip,'right',t,asset.duration,p.duration,p.output.fps));clip.fade=0;p.clips.push(right);
  }
  return targets.length;
+}
+
+export function allFbxAtPlayhead(p:Project,time:number,command:'Q'|'W'|'G'){
+ const ids=p.clips.filter(c=>!p.lockedMembers?.[c.member]&&p.assets.some(a=>a.id===c.asset&&a.kind==='fbx')).map(c=>c.id);
+ if(!ids.length)return 0;return editAtPlayhead(p,ids,-1,time,command);
 }
