@@ -119,3 +119,5 @@
 .track-label-shell{position:relative;flex-shrink:0}.functional-studio .track-label-shell .track-label{padding-left:33px}.track-lock{position:absolute;left:3px;top:5px;z-index:8;width:26px;height:22px;font-size:12px}.track-locked{background:repeating-linear-gradient(135deg,#222 0px,#222 6px,#2b2b2b 6px,#2b2b2b 7px)!important}.track-locked .timeline-clip{opacity:.55;cursor:not-allowed}.track-locked .clip-trim-handle{pointer-events:none}
 
 .clip-cut-buttons{display:flex;gap:3px;white-space:nowrap}.clip-cut-buttons button{border:1px solid #555;padding:4px 6px;border-radius:3px;font-size:10px}.functional-studio .timeline-toolbar{flex-wrap:wrap;height:auto;flex-shrink:0}.functional-studio .timeline-tools{flex-wrap:wrap}
+
+.magnetic-guide{position:absolute;top:0;bottom:0;border-left:1px solid #ffd36b;z-index:12;pointer-events:none}.magnetic-guide span{position:absolute;top:2px;left:3px;background:#ffd36b;color:#171717;padding:2px 4px;font-size:10px;white-space:nowrap}.functional-studio .timeline-tools .snap.active{color:#ffd36b;border-color:#b5944c}

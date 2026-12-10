@@ -100,3 +100,20 @@ export function rippleDeleteGap(p:Project,member:number,time:number){
  for(let i=0;i<shifted.length;i++)for(let j=i+1;j<shifted.length;j++)if(overlaps(shifted[i],shifted[j]))throw Error('다른 클립과 겹쳐 공백을 삭제할 수 없습니다.');
  p.clips=shifted;return gap;
 }
+
+/** Magnetic snapping uses screen pixels so its reach stays predictable at any zoom. */
+export function magneticDelta(p:Project,ids:string[],anchors:number[],delta:number,playhead:number,pixelsPerSecond:number){
+ const targets=[playhead,0,p.duration,...p.clips.filter(c=>!ids.includes(c.id)).flatMap(c=>[c.start,c.start+c.duration])];
+ let correction=Infinity,line:number|undefined;
+ for(const anchor of anchors)for(const target of targets){const distance=target-(anchor+delta);if(Math.abs(distance)*pixelsPerSecond<=8&&Math.abs(distance)<Math.abs(correction)){correction=distance;line=target;}}
+ return {delta:line===undefined?delta:delta+correction,line};
+}
+/** Apply the same edge delta to all selected clips, clamped by the tightest constraint. */
+export function trimClipsTogether(p:Project,ids:string[],edge:'left'|'right',requested:number){
+ const clips=p.clips.filter(c=>ids.includes(c.id)&&!p.lockedMembers?.[c.member]);
+ let delta=requested;
+ for(const clip of clips){const copy=structuredClone(p),before=edge==='left'?clip.start:clip.start+clip.duration;trimWithoutOverlap(copy,clip.id,edge,before+requested);const result=copy.clips.find(c=>c.id===clip.id)!;const allowed=(edge==='left'?result.start:result.start+result.duration)-before;delta=requested>=0?Math.min(delta,allowed):Math.max(delta,allowed);}
+ const baseline=structuredClone(p);
+ for(const clip of clips){const source=baseline.clips.find(c=>c.id===clip.id)!,copy=structuredClone(baseline);trimWithoutOverlap(copy,clip.id,edge,(edge==='left'?source.start:source.start+source.duration)+delta);Object.assign(clip,copy.clips.find(c=>c.id===clip.id)!);}
+ return clips.length?delta:0;
+}
