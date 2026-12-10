@@ -53,3 +53,16 @@ export function normalizeTracks(p:Project){
 export function selectionInRect(p:Project,rect:{left:number;right:number;top:number;bottom:number},px:number,rows:{member:number;top:number;bottom:number}[]){
  return p.clips.filter(c=>{const row=rows.find(r=>r.member===c.member);return row&&row.top<rect.bottom&&row.bottom>rect.top&&c.start*px<rect.right&&(c.start+c.duration)*px>rect.left;}).map(c=>c.id);
 }
+
+/** Q/W trim at the playhead; G splits without moving other clips or tracks. */
+export function editAtPlayhead(p:Project,ids:string[],member:number,time:number,command:'Q'|'W'|'G'){
+ const t=Math.round(time*p.output.fps)/p.output.fps,frame=1/p.output.fps;
+ const targets=p.clips.filter(c=>(ids.length?ids.includes(c.id):c.member===member)&&t-c.start>=frame-epsilon&&c.start+c.duration-t>=frame-epsilon);
+ for(const clip of targets){
+  if(command!=='G'){trimWithoutOverlap(p,clip.id,command==='Q'?'left':'right',t);continue;}
+  const asset=p.assets.find(a=>a.id===clip.asset);if(!asset)continue;
+  const right=trimClip(clip,'left',t,asset.duration,p.duration,p.output.fps);right.id=uid();right.fade=0;right.positionKeys=right.positionKeys?.map(k=>({...k,id:uid()}));
+  Object.assign(clip,trimClip(clip,'right',t,asset.duration,p.duration,p.output.fps));clip.fade=0;p.clips.push(right);
+ }
+ return targets.length;
+}
