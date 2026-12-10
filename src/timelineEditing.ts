@@ -72,3 +72,17 @@ export function allFbxAtPlayhead(p:Project,time:number,command:'Q'|'W'|'G'){
  const ids=p.clips.filter(c=>!p.lockedMembers?.[c.member]&&p.assets.some(a=>a.id===c.asset&&a.kind==='fbx')).map(c=>c.id);
  if(!ids.length)return 0;return editAtPlayhead(p,ids,-1,time,command);
 }
+
+/** Close only the removed intervals on each affected unlocked FBX track. */
+export function rippleDeleteClips(p:Project,ids:string[]){
+ const isFbx=(c:Clip)=>p.assets.some(a=>a.id===c.asset&&a.kind==='fbx');
+ const removed=p.clips.filter(c=>ids.includes(c.id)&&!p.lockedMembers?.[c.member]&&isFbx(c));if(!removed.length)return 0;
+ const removedIds=new Set(removed.map(c=>c.id));
+ const next=p.clips.filter(c=>!removedIds.has(c.id)).map(c=>{
+  if(p.lockedMembers?.[c.member]||!isFbx(c))return c;
+  const shift=removed.filter(r=>r.member===c.member&&r.start+r.duration<=c.start+epsilon).reduce((n,r)=>n+r.duration,0);
+  return {...c,start:Math.max(0,c.start-shift)};
+ });
+ for(let i=0;i<next.length;i++)for(let j=i+1;j<next.length;j++)if(overlaps(next[i],next[j]))throw Error('다른 클립과 겹쳐 잔물결 삭제할 수 없습니다.');
+ p.clips=next;return removed.length;
+}
