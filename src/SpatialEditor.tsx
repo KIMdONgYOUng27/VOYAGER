@@ -3,7 +3,7 @@ import {useEffect,useState} from 'react';
 import {Crosshair,Diamond,Plus,Trash2,Users,MapPin,Route,X} from 'lucide-react';
 import {useStudio,notice} from './store';
 import {colors,positionsAt,samplePositionKeys,stagePositionAt,stagePositionPresets,formationNames,preset,naturalizeFormations,type Vec3,type Ease,type PositionKey} from './model';
-import {putMemberPosition,putClipPosition,putStagePosition,putFormation} from './spatial';
+import {putMemberPosition,putClipPosition,putStagePosition,putFormation,setFormationDuration} from './spatial';
 
 type Seek=(time:number)=>void;
 const format=(t:number)=>`${t<0?'-':''}${String(Math.floor(Math.abs(t)/60)).padStart(2,'0')}:${(Math.abs(t)%60).toFixed(2).padStart(5,'0')}`;
@@ -40,7 +40,7 @@ export function StageFormationEditor({seek}:{seek:Seek}){
  const p=useStudio(s=>s.project),time=useStudio(s=>s.time);
  const [stageName,setStageName]=useState(stagePositionPresets[0].name),[stageTarget,setStageTarget]=useState<Vec3>([0,0,0]),[stageDuration,setStageDuration]=useState(2),[stageId,setStageId]=useState('');
  const [assignment,setAssignment]=useState([0,1,2,3,4]);
- const [formation,setFormation]=useState('V Formation'),[duration,setDuration]=useState(2),[natural,setNatural]=useState(true),[formationId,setFormationId]=useState('');
+ const [formation,setFormation]=useState('V Formation'),[duration,setDuration]=useState(2),[natural,setNatural]=useState(false),[formationId,setFormationId]=useState('');
  const stageKey=p.stageKeys?.find(k=>k.id===stageId),key=p.formations.find(k=>k.id===formationId);
  const edit=useStudio.getState().edit;
  return <>
@@ -59,12 +59,12 @@ export function StageFormationEditor({seek}:{seek:Seek}){
    <p className="field-note">색상별 멤버의 대형 자리를 선택하세요. 자리는 서로 교환되며 개인 키프레임은 유지됩니다.</p>
    {p.members.map((m,i)=><label className="field-label" key={i}><span style={{color:m.color}}>● {m.name}</span><select aria-label={m.name+' 대형 자리'} value={assignment[i]} onChange={e=>{const slot=+e.target.value;setAssignment(previous=>{const next=[...previous],other=next.indexOf(slot);next[other]=next[i];next[i]=slot;return next;});}}>{[0,1,2,3,4].map(slot=><option key={slot} value={slot}>자리 {slot+1}</option>)}</select></label>)}
    <label className="check-field"><input type="checkbox" checked={natural} onChange={e=>setNatural(e.target.checked)}/>거리 기준으로 자연스럽게 연결</label>
-   {!natural&&<label className="number-field"><span>대형 이동 시간 · s</span><input aria-label="대형 이동 시간" type="number" min={0} max={30} step={.1} value={duration} onChange={e=>{if(Number.isFinite(e.target.valueAsNumber))setDuration(Math.max(0,Math.min(30,e.target.valueAsNumber)));}}/></label>}
+   {!natural&&<label className="number-field"><span>대형 이동 시간 · s</span><input aria-label="대형 이동 시간" type="number" min={0} max={30} step={1/p.output.fps} value={duration} onChange={e=>{if(Number.isFinite(e.target.valueAsNumber))setDuration(Math.max(0,Math.min(30,e.target.valueAsNumber)));}}/></label>}
    <button className="full-button accent" onClick={()=>edit(d=>putFormation(d,formation,time,duration,natural,assignment))}><Plus size={13}/>현재 시간에 대형 추가</button>
    <button className="full-button" onClick={()=>{edit(d=>naturalizeFormations(d));notice('모든 군무 대형을 거리 기반 이동 시간과 부드러운 가감속으로 연결했습니다.');}}><Route size={13}/>기존 대형도 모두 부드럽게 연결</button>
    <p className="field-note">시간은 이동 시작점입니다. 자동 연결은 약 1.2m/s를 기준으로 이동 시간을 정하고 출발·도착을 부드럽게 합니다.</p>
    <div className="key-list">{[...p.formations].sort((a,b)=>a.time-b.time).map(k=><div className={formationId===k.id?'selected':''} key={k.id}><button onClick={()=>{setFormationId(k.id);seek(k.time);}}><i/>{format(k.time)}<span>{k.name}</span></button><button title="대형 키 삭제" aria-label="대형 키 삭제" disabled={p.formations.length===1} onClick={()=>edit(d=>{d.formations=d.formations.filter(x=>x.id!==k.id);})}><X size={12}/></button></div>)}</div>
-   {key&&<div className="formation-key-details"><label className="number-field"><span>선택 대형 시작 · s</span><input aria-label="선택 대형 시작 시간" type="number" min={0} max={p.duration} step={1/p.output.fps} value={key.time} onChange={e=>{if(Number.isFinite(e.target.valueAsNumber))edit(d=>{d.formations.find(k=>k.id===key.id)!.time=Math.max(0,Math.min(d.duration,e.target.valueAsNumber));});}}/></label><label className="number-field"><span>선택 대형 이동 · s</span><input aria-label="선택 대형 이동 시간" type="number" min={0} max={30} step={.1} value={key.transition} onChange={e=>{if(Number.isFinite(e.target.valueAsNumber))edit(d=>{d.formations.find(k=>k.id===key.id)!.transition=Math.max(0,Math.min(30,e.target.valueAsNumber));});}}/></label><label className="field-label">대형 연결 보간<select aria-label="대형 연결 보간" value={key.ease} onChange={e=>edit(d=>{d.formations.find(k=>k.id===key.id)!.ease=e.target.value as Ease;})}>{easeOptions}</select></label></div>}
+   {key&&<div className="formation-key-details"><label className="number-field"><span>선택 대형 시작 · s</span><input aria-label="선택 대형 시작 시간" type="number" min={0} max={p.duration} step={1/p.output.fps} value={key.time} onChange={e=>{if(Number.isFinite(e.target.valueAsNumber))edit(d=>{d.formations.find(k=>k.id===key.id)!.time=Math.max(0,Math.min(d.duration,e.target.valueAsNumber));});}}/></label><label className="number-field"><span>선택 대형 이동 · s</span><input aria-label="선택 대형 이동 시간" type="number" min={0} max={30} step={1/p.output.fps} value={key.transition} onChange={e=>{if(Number.isFinite(e.target.valueAsNumber))edit(d=>{setFormationDuration(d,key.id,e.target.valueAsNumber);});}}/></label><label className="field-label">대형 연결 보간<select aria-label="대형 연결 보간" value={key.ease} onChange={e=>edit(d=>{d.formations.find(k=>k.id===key.id)!.ease=e.target.value as Ease;})}>{easeOptions}</select></label></div>}
   </section>
  </>;
 }

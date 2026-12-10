@@ -55,3 +55,10 @@ export function quickFormation(p:Project,time:number,action:'swap'|'center'|'mir
  const names={swap:'자리 교환',center:'센터 지정',mirror:'좌우 반전',cycle:'자리 순환'};
  p.formations=[...p.formations.filter(k=>k!==existing),{id:existing?.id??uid(),time:t,transition:0,ease:'smoother',name:names[action],positions}];
 }
+
+/** A transition must finish before the next formation starts. */
+export function setFormationDuration(p:Project,id:string,seconds:number){
+ const key=p.formations.find(k=>k.id===id);if(!key||!Number.isFinite(seconds))return;
+ const next=p.formations.filter(k=>k.time>key.time).sort((a,b)=>a.time-b.time)[0]?.time??p.duration;
+ key.transition=Math.max(0,Math.min(next-key.time,Math.round(seconds*p.output.fps)/p.output.fps));
+}
